@@ -25,10 +25,6 @@ import {
 	type NotionProps,
 } from "./notion";
 
-// Cap Notion writes per run; overflow defers to the next run and the
-// digest says so. 25 writes + reads stays well inside the budget.
-const MAX_WRITES_PER_RUN = 25;
-
 const STATUS_LABEL: Record<CfIssue["status"], string> = {
 	active: "Active",
 	resolved: "Resolved",
@@ -121,7 +117,9 @@ async function runOnce(
 		metrics.registry_source = source === "registry" ? 1 : 0;
 
 		// Active first, then most recently observed: the freshest signal
-		// syncs first when the write cap bites.
+		// syncs first if the subrequest budget ever runs short. Writes
+		// are capped by the budget itself (workLeft), not a fixed count;
+		// overflow defers to the next run and the digest says so.
 		const ordered = [...issues].sort((a, b) => {
 			const rank = (s: CfIssue["status"]) => (s === "active" ? 0 : 1);
 			if (rank(a.status) !== rank(b.status)) {
@@ -130,7 +128,6 @@ async function runOnce(
 			return (b.lastObserved ?? 0) - (a.lastObserved ?? 0);
 		});
 
-		let writes = 0;
 		for (const issue of ordered) {
 			const existing = rows.get(issue.id);
 
@@ -141,13 +138,11 @@ async function runOnce(
 			if (
 				existing?.triage === "Let go" &&
 				issue.status === "active" &&
-				writes < MAX_WRITES_PER_RUN &&
 				workLeft() > 0
 			) {
 				try {
 					await patchIssueStatus(env, issue.id, "ignored");
 					writtenBack += 1;
-					writes += 1;
 					issue.status = "ignored";
 				} catch (err) {
 					failures.push(
@@ -156,7 +151,7 @@ async function runOnce(
 				}
 			}
 
-			if (writes >= MAX_WRITES_PER_RUN || workLeft() <= 0) {
+			if (workLeft() <= 0) {
 				deferred += 1;
 				continue;
 			}
@@ -170,7 +165,6 @@ async function runOnce(
 					await createIssueRow(env, token, props);
 					created += 1;
 				}
-				writes += 1;
 			} catch (err) {
 				failures.push(
 					`upsert ${issue.id}: ${err instanceof Error ? err.message : String(err)}`,

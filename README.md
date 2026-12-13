@@ -18,9 +18,10 @@ Design notes:
   this Worker's Notion integration, a small fallback map of known
   workers is used and the digest says so. Unmatched services get no
   relation; nothing is guessed.
-- Subrequest budget (src/budget.ts, same pattern as sol-ig): writes cap
-  at 25 per run, overflow defers to the next run, and budget is always
-  reserved for the run-log write.
+- Subrequest budget (src/budget.ts, same pattern as sol-ig): 5,000
+  subrequests per run, half of the Workers Paid cap of 10,000. Writes
+  are limited by that budget rather than a fixed count, overflow defers
+  to the next run, and budget is always reserved for the run-log write.
 - Notion token: Secrets Store binding `NOTION_TOKEN_STORE` (same as
   sol-plate), with an optional classic `NOTION_ACCESS_TOKEN` secret
   override that wins when set. The token's integration must be connected
