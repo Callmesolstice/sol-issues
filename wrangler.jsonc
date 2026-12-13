@@ -1,0 +1,54 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "sol-issues",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-06-26",
+	// Cloudflare + Notion APIs are public internet — matches sol-ig/sol-plate.
+	"compatibility_flags": ["global_fetch_strictly_public"],
+
+	// Poll Cloudflare Issues and upsert into Notion every 30 minutes,
+	// on the same beat as sol-ig's main run.
+	"triggers": {
+		"crons": ["*/30 * * * *"]
+	},
+
+	// Shared Notion token from the account Secrets Store, same binding
+	// sol-plate uses. NOTE: the token's integration must be connected to
+	// the Sol.dev: Issues database and the Agent Run Log (the "Helio
+	// blocks" integration is; verified 2026-12-12). If the store token
+	// belongs to a different integration, set a classic NOTION_ACCESS_TOKEN
+	// secret instead — code prefers the classic secret when present.
+	"secrets_store_secrets": [
+		{ "binding": "NOTION_TOKEN_STORE", "store_id": "bad1d9cd8289420995769dc674c1e810", "secret_name": "Notion-Access-Token" }
+	],
+
+	// Secrets (set with `wrangler secret put`, NEVER in this file):
+	//   CF_OBSERVABILITY_TOKEN — Cloudflare API token scoped to
+	//     Account > Workers Observability > Edit on the Big Sol account.
+	//     Created 2026-12-12, stored in Proton Pass.
+	//   TRIGGER_SECRET — a random string you invent; gates the manual
+	//     POST /run route (x-trigger-token header). Crons don't use it.
+	//   NOTION_ACCESS_TOKEN — optional override, see above.
+
+	"workers_dev": true,
+	"observability": {
+		"enabled": true,
+		"issues": {
+			"enabled": true
+		}
+	},
+	"upload_source_maps": true,
+	"secrets": {
+		"required": [
+			"CF_OBSERVABILITY_TOKEN",
+			"TRIGGER_SECRET"
+		]
+	},
+
+	"vars": {
+		// Big Sol account id. Not a secret (it is in every dashboard URL),
+		// but only Solstice sets it: replace the placeholder before the
+		// first real run. Until then runs log a Failed row saying so.
+		"CF_ACCOUNT_ID": "REPLACE_WITH_ACCOUNT_ID"
+	}
+}
