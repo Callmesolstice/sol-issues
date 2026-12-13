@@ -49,6 +49,6 @@
 		// Big Sol account id. Not a secret (it is in every dashboard URL),
 		// but only Solstice sets it: replace the placeholder before the
 		// first real run. Until then runs log a Failed row saying so.
-		"CF_ACCOUNT_ID": "REPLACE_WITH_ACCOUNT_ID"
+		"CF_ACCOUNT_ID": "1e16783bd659cdd65e8365d99e987ed8"
 	}
 }
