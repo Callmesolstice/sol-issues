@@ -59,6 +59,12 @@ Design notes:
    Run Log, and rows landing in Sol.dev: Issues with Triage New. A
    missing run-log row is a finding, not a success.
 
+## Manual fire from a browser
+
+Open `https://sol-issues.big-sol.workers.dev/run?token=<TRIGGER_SECRET>`
+(adjust the subdomain if yours differs). The token lands in browser
+history and Workers Logs; it can only start a sync.
+
 ## Local dev
 
 `pnpm dev` (or `npx wrangler dev`). Put mock values in `.dev.vars`
