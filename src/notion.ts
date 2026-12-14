@@ -249,21 +249,33 @@ export async function writeRunLog(
 			rich_text: [{ text: { content: opts.metrics.slice(0, 2000) } }],
 		};
 	}
-	const delays = [0, 700, 2000];
+	// Retry what Notion says is temporary: 429 (rate limited, common at
+	// :00 and :30 when sol-ig and sol-pin write at the same moment),
+	// 409 (conflict) and 5xx. Any other 4xx is a real error, so stop.
+	// Three tries fit inside LOG_RESERVE.
+	const delays = [0, 1000, 3000];
+	let last = "no attempt";
 	for (let attempt = 0; attempt < delays.length; attempt++) {
 		if (delays[attempt]) {
 			await new Promise((r) => setTimeout(r, delays[attempt]));
 		}
 		try {
-			const { status } = await notionFetch(env, token, "/pages", {
+			const { status, body } = await notionFetch(env, token, "/pages", {
 				method: "POST",
 				body: { parent: { database_id: RUN_LOG_DB }, properties: props },
 			});
 			if (status === 200) return true;
-			if (status >= 400 && status < 500) return false;
-		} catch {
+			last = `HTTP ${status} ${String(body.code ?? "")}`.trim();
+			const retryable = status === 429 || status === 409 || status >= 500;
+			if (!retryable) break;
+		} catch (err) {
 			// Transient network failure; retry within the reserve.
+			last = err instanceof Error ? err.message : String(err);
 		}
 	}
+	// Leave a trace in Workers Logs, since the Notion row is what failed.
+	console.error(
+		`sol-issues: run log write failed (${last}). ${opts.trigger} run: ${opts.digest}`,
+	);
 	return false;
 }
