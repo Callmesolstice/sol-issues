@@ -7,7 +7,8 @@
 // Agent Run Log row; a missing row is a finding, so the subrequest
 // budget reserves room for the log write (see budget.ts).
 //
-// Manual fire: POST /run with header x-trigger-token: <TRIGGER_SECRET>.
+// Manual fire: POST /run with header x-trigger-token: <TRIGGER_SECRET>,
+// or open /run?token=<TRIGGER_SECRET> in a browser.
 // Health: GET /health.
 import {
 	resetSubrequests,
@@ -235,8 +236,11 @@ export default {
 		if (url.pathname === "/health") {
 			return Response.json({ ok: true, worker: "sol-issues" });
 		}
-		if (url.pathname === "/run" && req.method === "POST") {
-			const token = req.headers.get("x-trigger-token");
+		// Manual fire: POST with the x-trigger-token header, or GET with
+		// ?token=<TRIGGER_SECRET> so a browser visit can start a run.
+		if (url.pathname === "/run" && (req.method === "POST" || req.method === "GET")) {
+			const token =
+				req.headers.get("x-trigger-token") ?? url.searchParams.get("token");
 			if (!env.TRIGGER_SECRET || token !== env.TRIGGER_SECRET) {
 				return new Response("unauthorized", { status: 401 });
 			}
