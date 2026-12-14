@@ -35,6 +35,12 @@
 		"enabled": true,
 		"issues": {
 			"enabled": true
+		},
+		// Workers Logs: keep every invocation's logs in the dashboard.
+		"logs": {
+			"enabled": true,
+			"invocation_logs": true,
+			"persist": true
 		}
 	},
 	"upload_source_maps": true,
